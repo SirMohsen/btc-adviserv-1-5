@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · BTC Futures Adviser{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="card border-rose-700 bg-rose-950/40 mb-6">
+    <h2 class="text-rose-300 font-semibold mb-2">Data Error</h2>
+    <p class="text-sm">{{ error }}</p>
+    <p class="text-xs text-slate-400 mt-2">The application degrades gracefully. When live exchange data is available the full analysis will appear.</p>
+</div>
+{% endif %}
+
+<!-- Section A: Market Overview -->
+<section class="mb-6">
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Market Overview</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div class="card">
+            <div class="text-xs text-slate-500">Mark Price</div>
+            <div class="text-xl font-mono font-semibold">
+                {% if overview.ticker.mark %}{{ overview.ticker.mark|floatformat:2 }}{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="text-xs text-slate-500">24h Change</div>
+            <div class="text-xl font-mono font-semibold
+                {% if overview.ticker.percentage > 0 %}bullish{% elif overview.ticker.percentage < 0 %}bearish{% endif %}">
+                {% if overview.ticker.percentage %}{{ overview.ticker.percentage|floatformat:2 }}%{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="text-xs text-slate-500">Funding Rate</div>
+            <div class="text-xl font-mono font-semibold">
+                {% if signal.funding_rate %}{{ signal.funding_rate|floatformat:6 }}{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="text-xs text-slate-500">Open Interest</div>
+            <div class="text-xl font-mono font-semibold">
+                {% if signal.open_interest %}{{ signal.open_interest|floatformat:0 }}{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="text-xs text-slate-500">L/S Ratio</div>
+            <div class="text-xl font-mono font-semibold">
+                {% if signal.long_short_ratio %}{{ signal.long_short_ratio|floatformat:3 }}{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="text-xs text-slate-500">Exchange</div>
+            <div class="text-lg font-semibold">{{ exchange }}</div>
+            <div class="text-xs text-slate-500 mt-1">{{ retrieved_at|default:"—" }}</div>
+        </div>
+    </div>
+    {% if data_quality_notes %}
+    <div class="mt-2 text-xs text-amber-400/80">
+        Data notes: {{ data_quality_notes|join:" · " }}
+    </div>
+    {% endif %}
+</section>
+
+<!-- Section G: Active Signal -->
+<section class="mb-6">
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Active Adviser Signal</h2>
+    <div class="card border-2
+        {% if signal.signal_type == 'LONG' %}border-emerald-600/60{% elif signal.signal_type == 'SHORT' %}border-rose-600/60{% else %}border-slate-600{% endif %}">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <span class="inline-block px-4 py-1.5 rounded-lg text-2xl font-bold tracking-wide
+                    {% if signal.signal_type == 'LONG' %}badge-long{% elif signal.signal_type == 'SHORT' %}badge-short{% else %}badge-wait{% endif %}">
+                    {{ signal.signal_type|default:"WAIT" }}
+                </span>
+                <div class="mt-3 flex flex-wrap gap-4 text-sm">
+                    <div>Bullish <span class="font-mono font-semibold bullish">{{ signal.bullish_score|default:0 }}</span></div>
+                    <div>Bearish <span class="font-mono font-semibold bearish">{{ signal.bearish_score|default:0 }}</span></div>
+                    <div>Confidence <span class="font-mono font-semibold">{{ signal.directional_confidence|default:0 }}</span></div>
+                    <div>Trade Quality <span class="font-mono font-semibold">{{ signal.trade_quality|default:0 }}</span></div>
+                </div>
+            </div>
+            <div class="text-right text-sm space-y-1">
+                <div>Entry <span class="font-mono">{{ signal.entry_price|default:"—" }}</span></div>
+                <div>Stop-Loss <span class="font-mono text-rose-300">{{ signal.stop_loss|default:"—" }}</span></div>
+                <div>Take-Profit <span class="font-mono text-emerald-300">{{ signal.take_profit|default:"—" }}</span></div>
+                <div>R:R <span class="font-mono">{{ signal.risk_reward_ratio|default:"—" }}</span></div>
+                <div>Size (units) <span class="font-mono">{{ signal.position_size|default:"—" }}</span></div>
+                <div>Max Lev <span class="font-mono">{{ signal.max_leverage_recommended|default:"—" }}×</span></div>
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div class="bg-slate-900/60 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Long Squeeze Risk</div>
+                <div class="text-2xl font-mono font-bold
+                    {% if signal.long_squeeze_risk >= 60 %}text-rose-400{% elif signal.long_squeeze_risk >= 40 %}text-amber-400{% else %}text-slate-300{% endif %}">
+                    {{ signal.long_squeeze_risk|default:0 }}
+                </div>
+            </div>
+            <div class="bg-slate-900/60 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Short Squeeze Risk</div>
+                <div class="text-2xl font-mono font-bold
+                    {% if signal.short_squeeze_risk >= 60 %}text-rose-400{% elif signal.short_squeeze_risk >= 40 %}text-amber-400{% else %}text-slate-300{% endif %}">
+                    {{ signal.short_squeeze_risk|default:0 }}
+                </div>
+            </div>
+            <div class="bg-slate-900/60 rounded-lg p-3">
+                <div class="text-xs text-slate-500">Liquidity Score</div>
+                <div class="text-2xl font-mono font-bold">
+                    {{ signal.liquidity_score|default:liquidity.liquidity_score|default:"—" }}
+                </div>
+            </div>
+        </div>
+
+        {% if signal.warnings %}
+        <div class="mt-3 flex flex-wrap gap-2">
+            {% for w in signal.warnings %}
+            <span class="px-2 py-0.5 text-xs rounded bg-amber-900/50 text-amber-200 border border-amber-700/50">{{ w }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="mt-4 grid md:grid-cols-2 gap-4 text-sm">
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Reasons supporting</div>
+                <ul class="list-disc list-inside space-y-0.5 text-emerald-200/90">
+                    {% for r in signal.reasons_for %}<li>{{ r }}</li>{% empty %}<li class="text-slate-500">—</li>{% endfor %}
+                </ul>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Risks / reasons against</div>
+                <ul class="list-disc list-inside space-y-0.5 text-rose-200/90">
+                    {% for r in signal.reasons_against %}<li>{{ r }}</li>{% empty %}<li class="text-slate-500">—</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <form method="post" action="{% url 'adviser:save_signal' %}">
+                {% csrf_token %}
+                <input type="hidden" name="exchange" value="{{ exchange }}">
+                <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-medium transition">
+                    Save Signal to History
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+    <!-- Multi-Timeframe -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Multi-Timeframe Analysis</h2>
+        <div class="card space-y-2">
+            {% with tfs=technical.timeframes %}
+            {% for tf_name, tf_data in tfs.items %}
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-700/50 last:border-0">
+                <span class="font-mono text-sm w-12">{{ tf_name }}</span>
+                <span class="text-sm
+                    {% if 'BULLISH' in tf_data.trend %}bullish{% elif 'BEARISH' in tf_data.trend %}bearish{% else %}neutral{% endif %}">
+                    {{ tf_data.trend|default:"UNKNOWN" }}
+                </span>
+                <span class="text-xs text-slate-500">ADX {{ tf_data.adx|floatformat:0|default:"—" }}</span>
+                <span class="text-xs text-slate-500">RSI {{ tf_data.rsi|floatformat:1|default:"—" }}</span>
+            </div>
+            {% empty %}
+            <div class="text-slate-500 text-sm">No timeframe data available</div>
+            {% endfor %}
+            {% endwith %}
+            <div class="pt-2 text-sm">
+                Primary bias: <strong class="{% if technical.primary_bias == 'BULLISH' %}bullish{% elif technical.primary_bias == 'BEARISH' %}bearish{% endif %}">
+                    {{ technical.primary_bias|default:"—" }}
+                </strong>
+                {% if technical.conflicting_timeframes %}
+                <span class="ml-2 text-amber-400 text-xs">⚠ Conflicting</span>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Regime -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Market Regime</h2>
+        <div class="card">
+            <div class="text-2xl font-semibold mb-2">{{ regime|default:"—" }}</div>
+            {% if regime_info.evidence %}
+            <ul class="text-sm text-slate-400 list-disc list-inside">
+                {% for e in regime_info.evidence %}<li>{{ e }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6 mb-6">
+    <!-- Technical -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Technical (1H)</h2>
+        <div class="card">
+            {% with t=technical.timeframes.1h %}
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div>RSI <span class="font-mono float-right">{{ t.rsi|floatformat:1|default:"—" }}</span></div>
+                <div>ADX <span class="font-mono float-right">{{ t.adx|floatformat:1|default:"—" }}</span></div>
+                <div>ATR <span class="font-mono float-right">{{ t.atr|floatformat:1|default:"—" }}</span></div>
+                <div>RVOL <span class="font-mono float-right">{{ t.rvol|floatformat:2|default:"—" }}</span></div>
+                <div>EMA20 <span class="font-mono float-right">{{ t.ema_20|floatformat:1|default:"—" }}</span></div>
+                <div>EMA50 <span class="font-mono float-right">{{ t.ema_50|floatformat:1|default:"—" }}</span></div>
+            </div>
+            {% endwith %}
+        </div>
+    </section>
+
+    <!-- Derivatives -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Derivatives</h2>
+        <div class="card text-sm space-y-2">
+            <div class="flex justify-between"><span>Funding Signal</span><span class="font-mono">{{ derivatives.funding_signal|default:"—" }}</span></div>
+            <div class="flex justify-between"><span>Crowding</span>
+                <span class="font-semibold {% if derivatives.crowding == 'EXTREME' or derivatives.crowding == 'HIGH' %}text-amber-300{% endif %}">
+                    {{ derivatives.crowding|default:"—" }}
+                </span>
+            </div>
+            <div class="flex justify-between"><span>L/S Signal</span><span class="font-mono">{{ derivatives.ls_signal|default:"—" }}</span></div>
+        </div>
+    </section>
+
+    <!-- Liquidity -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Liquidity</h2>
+        <div class="card text-sm space-y-2">
+            <div class="flex justify-between"><span>Score</span><span class="font-mono">{{ liquidity.liquidity_score|default:"—" }}</span></div>
+            <div class="flex justify-between"><span>Imbalance</span><span class="font-mono">{{ liquidity.imbalance|default:"—" }}</span></div>
+            <div class="flex justify-between"><span>Spread (bps)</span><span class="font-mono">{{ liquidity.spread_bps|default:"—" }}</span></div>
+            <div class="flex justify-between"><span>Bid Vol</span><span class="font-mono">{{ liquidity.bid_volume|default:"—" }}</span></div>
+            <div class="flex justify-between"><span>Ask Vol</span><span class="font-mono">{{ liquidity.ask_volume|default:"—" }}</span></div>
+            {% if liquidity.warnings %}
+            <div class="text-xs text-amber-400">{{ liquidity.warnings|join:", " }}</div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<!-- Squeeze -->
+<section class="mb-6">
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Squeeze Risk</h2>
+    <div class="card">
+        <div class="grid md:grid-cols-2 gap-4">
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Long Squeeze Factors</div>
+                <ul class="text-sm list-disc list-inside text-slate-300">
+                    {% for e in squeeze.explanation.long %}<li>{{ e }}</li>{% empty %}<li class="text-slate-500">None elevated</li>{% endfor %}
+                </ul>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Short Squeeze Factors</div>
+                <ul class="text-sm list-disc list-inside text-slate-300">
+                    {% for e in squeeze.explanation.short %}<li>{{ e }}</li>{% empty %}<li class="text-slate-500">None elevated</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">
+            Squeeze risk is a risk assessment, not a prediction. High risk triggers caution or WAIT.
+        </p>
+    </div>
+</section>
+
+<!-- Signal History -->
+<section class="mb-6">
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Signal History (last 10)</h2>
+    <div class="card overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="text-xs text-slate-500 border-b border-slate-700">
+                <tr>
+                    <th class="py-2 text-left">Time</th>
+                    <th class="text-left">Signal</th>
+                    <th class="text-right">Entry</th>
+                    <th class="text-right">Conf.</th>
+                    <th class="text-right">Quality</th>
+                    <th class="text-right">L-Sq</th>
+                    <th class="text-right">S-Sq</th>
+                    <th class="text-left">Regime</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recent_signals %}
+                <tr class="border-b border-slate-800/50">
+                    <td class="py-2 font-mono text-xs">{{ s.timestamp|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <span class="px-2 py-0.5 rounded text-xs
+                            {% if s.signal_type == 'LONG' %}badge-long{% elif s.signal_type == 'SHORT' %}badge-short{% else %}badge-wait{% endif %}">
+                            {{ s.signal_type }}
+                        </span>
+                    </td>
+                    <td class="text-right font-mono">{{ s.entry_price|floatformat:1|default:"—" }}</td>
+                    <td class="text-right font-mono">{{ s.directional_confidence|floatformat:0 }}</td>
+                    <td class="text-right font-mono">{{ s.trade_quality|floatformat:0 }}</td>
+                    <td class="text-right font-mono">{{ s.long_squeeze_risk|floatformat:0 }}</td>
+                    <td class="text-right font-mono">{{ s.short_squeeze_risk|floatformat:0 }}</td>
+                    <td class="text-xs text-slate-400">{{ s.market_regime|truncatechars:20 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="py-4 text-center text-slate-500">No signals saved yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Performance + Backtest -->
+<section class="mb-6">
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Performance & Backtest</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+        <div class="card grid grid-cols-3 gap-4 text-center">
+            <div>
+                <div class="text-xs text-slate-500">Directional Signals</div>
+                <div class="text-2xl font-mono">{{ stats.total_directional }}</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500">Wins (evaluated)</div>
+                <div class="text-2xl font-mono">{{ stats.wins }}</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500">Win Rate</div>
+                <div class="text-2xl font-mono">{% if stats.win_rate %}{{ stats.win_rate }}%{% else %}—{% endif %}</div>
+            </div>
+        </div>
+        <div class="card">
+            {% if backtest and backtest.metrics %}
+            <div class="text-xs text-slate-500 mb-2">Latest Backtest Summary</div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div>Trades <span class="font-mono float-right">{{ backtest.metrics.total_trades }}</span></div>
+                <div>Win Rate <span class="font-mono float-right">{{ backtest.metrics.win_rate }}%</span></div>
+                <div>Profit Factor <span class="font-mono float-right">{{ backtest.metrics.profit_factor|default:"—" }}</span></div>
+                <div>Net Profit <span class="font-mono float-right">{{ backtest.metrics.net_profit }}</span></div>
+                <div>Max DD <span class="font-mono float-right">{{ backtest.metrics.max_drawdown_pct }}%</span></div>
+                <div>Sharpe <span class="font-mono float-right">{{ backtest.metrics.sharpe }}</span></div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">Run <code class="bg-slate-800 px-1 rounded">python manage.py run_backtest --save</code> to refresh.</p>
+            {% else %}
+            <p class="text-sm text-slate-500">No backtest summary yet. Run:</p>
+            <code class="text-xs bg-slate-900 px-2 py-1 rounded block mt-1">python manage.py run_backtest --save</code>
+            {% endif %}
+        </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">
+        Backtesting includes fees, slippage and conservative same-bar SL/TP handling.
+        Results are not guarantees of future performance.
+    </p>
+</section>
+
+{% endblock %}

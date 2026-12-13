@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BTC Futures Trading Adviser{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <style>
+        body { font-family: Inter, system-ui, -apple-system, sans-serif; }
+        .bullish { color: #10b981; }
+        .bearish { color: #ef4444; }
+        .neutral { color: #94a3b8; }
+        .card { @apply bg-slate-800/80 border border-slate-700 rounded-xl p-4 shadow-lg; }
+        .badge-long { @apply bg-emerald-600/30 text-emerald-300 border border-emerald-500/50; }
+        .badge-short { @apply bg-rose-600/30 text-rose-300 border border-rose-500/50; }
+        .badge-wait { @apply bg-slate-600/40 text-slate-300 border border-slate-500/50; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full bg-slate-950 text-slate-100">
+    <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-xl font-bold tracking-tight text-amber-400">₿</span>
+                <span class="font-semibold text-lg">BTC Futures Adviser</span>
+                <span class="text-xs text-slate-500 hidden sm:inline">Phase 1 MVP · Advisory Only</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm">
+                <span class="text-slate-400" id="last-update">—</span>
+                <button hx-get="{% url 'adviser:api_refresh' %}"
+                        hx-swap="none"
+                        class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 transition text-sm">
+                    Refresh
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-4 px-4 py-3 rounded-lg {% if message.tags == 'error' %}bg-rose-900/50 text-rose-200{% else %}bg-emerald-900/50 text-emerald-200{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-slate-800 mt-12 py-6 text-center text-xs text-slate-500">
+        <p class="max-w-3xl mx-auto px-4">
+            <strong class="text-slate-400">DISCLAIMER:</strong>
+            This application provides analytical information and decision-support tools only.
+            It does <em>not</em> constitute financial advice, investment recommendations, or guarantees of future performance.
+            Cryptocurrency futures trading involves substantial risk of loss. Always perform your own due diligence
+            and never risk capital you cannot afford to lose. Past signal performance is not indicative of future results.
+        </p>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
